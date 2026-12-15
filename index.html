@@ -1,0 +1,720 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>판매자문의 조회/답변</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: #eef1f6;
+    color: #1b2436;
+    font-family: "Malgun Gothic", "맑은 고딕", -apple-system, "Segoe UI", Roboto, "Noto Sans KR", sans-serif;
+    font-size: 14px;
+    line-height: 1.45;
+  }
+  .topbar { background: #112650; color: #fff; padding: 20px 24px 22px; }
+  .topbar-inner { max-width: 1080px; margin: 0 auto; }
+  .topbar h1 { margin: 0 0 6px; font-size: 26px; font-weight: 800; letter-spacing: -.3px; }
+  .topbar p { margin: 0; font-size: 13px; color: #b9c7e2; }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 22px 24px 48px; display: flex; flex-direction: column; gap: 18px; }
+  .card {
+    background: #fff;
+    border: 1px solid #e1e6ef;
+    border-radius: 8px;
+    padding: 20px 22px;
+    box-shadow: 0 1px 2px rgba(20, 38, 79, .04);
+  }
+  .card h2 { margin: 0 0 14px; font-size: 16px; font-weight: 800; color: #112650; }
+  .form-grid { display: grid; grid-template-columns: 1.25fr 1fr 1.1fr 1.25fr; gap: 14px; }
+  .query-row { display: grid; grid-template-columns: 190px 180px 180px auto; gap: 12px; align-items: end; }
+  .field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+  .field > span { font-size: 12.5px; color: #5b6b84; font-weight: 600; }
+  input, select, textarea {
+    font: inherit;
+    color: #1b2436;
+    background: #fff;
+    border: 1px solid #d6dce7;
+    border-radius: 6px;
+    padding: 9px 11px;
+    height: 40px;
+    width: 100%;
+    outline: none;
+  }
+  textarea { height: auto; min-height: 120px; resize: vertical; line-height: 1.55; }
+  input:focus, select:focus, textarea:focus { border-color: #2a4f9a; box-shadow: 0 0 0 3px rgba(42, 79, 154, .12); }
+  .btn {
+    font: inherit;
+    font-weight: 700;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    height: 40px;
+    padding: 0 20px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .btn.primary { background: #14264f; color: #fff; }
+  .btn.primary:hover { background: #1d356b; }
+  .btn:disabled { opacity: .55; cursor: default; }
+  .actions { margin-top: 14px; }
+  .hint { margin: 10px 0 0; font-size: 12.5px; color: #66768f; }
+  .msg { margin: 8px 0 0; font-size: 13px; font-weight: 700; }
+  .msg.ok { color: #1c7c4a; }
+  .msg.err { color: #c62f2f; }
+  .bottom-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; align-items: start; }
+  .card-head { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+  .card-head h2 { margin: 0; }
+  .count {
+    display: inline-block;
+    font-size: 12px;
+    font-weight: 700;
+    color: #5b6b84;
+    background: #eef2f8;
+    border-radius: 10px;
+    padding: 2px 8px;
+  }
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  thead th {
+    background: #f6f8fb;
+    color: #5b6b84;
+    font-weight: 700;
+    text-align: left;
+    padding: 9px 10px;
+    border-bottom: 1px solid #e3e8f0;
+    white-space: nowrap;
+  }
+  tbody td { padding: 10px; border-bottom: 1px solid #eef1f6; vertical-align: middle; }
+  tbody tr.item { cursor: pointer; }
+  tbody tr.item:hover { background: #f7f9fd; }
+  tbody tr.item.selected { background: #eaf0fb; }
+  td.col-title { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  td.col-nowrap { white-space: nowrap; }
+  tr.empty td { color: #7a889d; padding: 16px 10px; border-bottom: 0; }
+  .badge {
+    display: inline-block;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 10px;
+    white-space: nowrap;
+  }
+  .badge.pending { background: #fdecec; color: #c0392b; }
+  .badge.done { background: #e7f6ee; color: #1c7c4a; }
+  .badge.doing { background: #e8f0fd; color: #2457b5; }
+  .badge.dup { background: #eef0f4; color: #5b6b84; }
+  .badge.type { background: #f1f4f9; color: #465a78; margin-right: 4px; }
+  .badge.asking { background: #fff4e0; color: #a4650a; }
+  .empty-detail { color: #7a889d; margin: 4px 0 0; }
+  .detail-title { margin: 0 0 8px; font-size: 15px; font-weight: 800; color: #16233d; word-break: break-word; }
+  .detail-badges { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+  .meta-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 7px 16px;
+    background: #f8f9fc;
+    border: 1px solid #e7ebf2;
+    border-radius: 6px;
+    padding: 12px 14px;
+    margin-bottom: 14px;
+  }
+  .meta-item { display: flex; gap: 8px; min-width: 0; font-size: 13px; }
+  .meta-item .k { color: #6b7a90; flex: 0 0 78px; }
+  .meta-item .v { color: #1b2436; font-weight: 600; word-break: break-all; }
+  .block-label { font-size: 12.5px; font-weight: 700; color: #5b6b84; margin: 12px 0 6px; }
+  .content-box {
+    background: #f8f9fc;
+    border: 1px solid #e5e9f1;
+    border-radius: 6px;
+    padding: 12px 14px;
+    font-size: 13.5px;
+    white-space: pre-wrap;
+    word-break: break-word;
+    max-height: 240px;
+    overflow: auto;
+  }
+  .content-box.answer { background: #f3faf6; border-color: #d5ecdf; }
+  .answer-form { margin-top: 6px; display: flex; flex-direction: column; gap: 10px; }
+  .answer-form .field > span { font-size: 12.5px; }
+  .byte-count { font-size: 12px; color: #6b7a90; text-align: right; margin-top: -4px; }
+  .byte-count.over { color: #c62f2f; font-weight: 700; }
+  .answer-row { display: flex; align-items: center; gap: 10px; }
+  @media (max-width: 900px) {
+    .form-grid { grid-template-columns: 1fr 1fr; }
+    .query-row { grid-template-columns: 1fr 1fr; }
+    .bottom-grid { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 560px) {
+    .form-grid, .query-row, .meta-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <h1>판매자문의 조회/답변</h1>
+    <p>CS API (47·48) 실제 호출 · et_proxy.py 실행 후 http://localhost:8787 에서 사용</p>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="card">
+    <h2>연결 설정</h2>
+    <div class="form-grid">
+      <label class="field">
+        <span>API 주소</span>
+        <input id="apiBase" type="url" value="https://sa-sandbox.esmplus.com" spellcheck="false" autocomplete="off">
+      </label>
+      <label class="field">
+        <span>마스터 ID (kid)</span>
+        <input id="kid" type="text" value="test4plan" spellcheck="false" autocomplete="off">
+      </label>
+      <label class="field">
+        <span>지마켓 판매자 ID (ssi)</span>
+        <input id="ssi" type="text" value="test4plan" spellcheck="false" autocomplete="off">
+      </label>
+      <label class="field">
+        <span>시크릿키</span>
+        <input id="secret" type="password" placeholder="시크릿키 입력" autocomplete="off">
+      </label>
+    </div>
+    <div class="actions">
+      <button id="btnToken" class="btn primary" type="button">토큰 복사 (Postman용)</button>
+    </div>
+    <p class="hint">시크릿키는 이 화면 메모리에만 있고 저장·전송되지 않아요. 토큰은 호출할 때마다 브라우저에서 새로 만들어요.</p>
+    <p id="tokenMsg" class="msg err" hidden></p>
+  </section>
+
+  <section class="card">
+    <h2>조회 조건</h2>
+    <div class="query-row">
+      <label class="field">
+        <span>처리상태 (status)</span>
+        <select id="status">
+          <option value="1" selected>1 · 전체</option>
+          <option value="2">2 · 미처리</option>
+          <option value="3">3 · 처리완료</option>
+          <option value="4">4 · 처리중</option>
+          <option value="5">5 · 중복문의</option>
+        </select>
+      </label>
+      <label class="field">
+        <span>시작일 (startDate)</span>
+        <input id="startDate" type="date">
+      </label>
+      <label class="field">
+        <span>종료일 (endDate)</span>
+        <input id="endDate" type="date">
+      </label>
+      <button id="btnQuery" class="btn primary" type="button">조회</button>
+    </div>
+    <p class="hint">qnaType=3(G마켓 전체), type=1(접수일) 고정 · 최대 7일 · 당일 조회는 종료일을 다음 날로</p>
+    <p id="queryMsg" class="msg err" hidden></p>
+  </section>
+
+  <div class="bottom-grid">
+    <section class="card">
+      <div class="card-head">
+        <h2>문의 목록</h2>
+        <span id="listCount" class="count">0건</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>문의번호</th>
+              <th>유형</th>
+              <th>제목</th>
+              <th>상태</th>
+              <th>접수일시</th>
+            </tr>
+          </thead>
+          <tbody id="listBody">
+            <tr class="empty"><td colspan="5">조회 버튼을 눌러 주세요.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>문의 상세 · 답변</h2>
+      <div id="detail">
+        <p class="empty-detail">왼쪽 목록에서 문의를 선택하세요.</p>
+      </div>
+    </section>
+  </div>
+</main>
+
+<script>
+(function () {
+  'use strict';
+
+  var enc = new TextEncoder();
+  var WORKER_BASE = 'https://et-cs-qna-proxy.namsu-b.workers.dev';
+  var IS_LOCAL = location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+  var state = { items: [], selected: null, querying: false, answering: false };
+
+  function $(id) { return document.getElementById(id); }
+
+  function escapeHtml(value) {
+    return String(value == null ? '' : value)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function pad2(n) { return String(n).padStart(2, '0'); }
+
+  function kstDate(offsetDays) {
+    var d = new Date(Date.now() + 9 * 60 * 60 * 1000 + (offsetDays || 0) * 86400000);
+    return d.getUTCFullYear() + '-' + pad2(d.getUTCMonth() + 1) + '-' + pad2(d.getUTCDate());
+  }
+
+  function parseDateKey(key) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(key || ''));
+    if (!m) return null;
+    var t = Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+    return isNaN(t) ? null : t;
+  }
+
+  function addDays(key, delta) {
+    var t = parseDateKey(key);
+    if (t === null) return key;
+    var d = new Date(t + delta * 86400000);
+    return d.getUTCFullYear() + '-' + pad2(d.getUTCMonth() + 1) + '-' + pad2(d.getUTCDate());
+  }
+
+  function diffDays(start, end) {
+    var a = parseDateKey(start);
+    var b = parseDateKey(end);
+    if (a === null || b === null) return NaN;
+    return Math.round((b - a) / 86400000);
+  }
+
+  function formatDateTime(value, withSeconds) {
+    var text = String(value || '').trim();
+    if (!text || text.indexOf('0001-') === 0) return '-';
+    text = text.replace('T', ' ');
+    return text.slice(0, withSeconds ? 19 : 16);
+  }
+
+  function get(row, key) {
+    if (!row || typeof row !== 'object') return undefined;
+    if (row[key] !== undefined && row[key] !== null) return row[key];
+    var pascal = key.charAt(0).toUpperCase() + key.slice(1);
+    if (row[pascal] !== undefined && row[pascal] !== null) return row[pascal];
+    return undefined;
+  }
+
+  function countBytes(text) {
+    var bytes = 0;
+    for (var ch of String(text || '')) {
+      bytes += ch.codePointAt(0) <= 0x7f ? 1 : 2;
+    }
+    return bytes;
+  }
+
+  function b64urlBytes(bytes) {
+    var bin = '';
+    for (var i = 0; i < bytes.length; i += 1) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+
+  function b64urlJson(value) {
+    return b64urlBytes(enc.encode(JSON.stringify(value)));
+  }
+
+  function readConnection() {
+    return {
+      apiBase: $('apiBase').value.trim().replace(/\/+$/, ''),
+      kid: $('kid').value.trim(),
+      ssi: $('ssi').value.trim(),
+      secret: $('secret').value.trim()
+    };
+  }
+
+  async function makeJwt(conn) {
+    if (!window.crypto || !window.crypto.subtle) {
+      throw new Error('이 브라우저에서는 crypto.subtle을 사용할 수 없어요. http://localhost:8787 로 접속했는지 확인하세요.');
+    }
+    var header = { alg: 'HS256', typ: 'JWT', kid: conn.kid };
+    var payload = {
+      iss: 'www.esmplus.com',
+      sub: 'sell',
+      aud: 'sa.esmplus.com',
+      iat: Math.floor(Date.now() / 1000),
+      ssi: 'G:' + conn.ssi
+    };
+    var data = b64urlJson(header) + '.' + b64urlJson(payload);
+    var key = await crypto.subtle.importKey(
+      'raw',
+      enc.encode(conn.secret),
+      { name: 'HMAC', hash: 'SHA-256' },
+      false,
+      ['sign']
+    );
+    var signature = await crypto.subtle.sign('HMAC', key, enc.encode(data));
+    return data + '.' + b64urlBytes(new Uint8Array(signature));
+  }
+
+  function validateConnection(conn) {
+    if (!conn.apiBase) throw new Error('API 주소를 입력하세요.');
+    if (!/^https:\/\/[a-z0-9.-]+\.esmplus\.com$/i.test(conn.apiBase)) {
+      throw new Error('API 주소는 https://sa-sandbox.esmplus.com 형식이어야 합니다.');
+    }
+    if (!conn.kid) throw new Error('마스터 ID (kid)를 입력하세요.');
+    if (!conn.ssi) throw new Error('지마켓 판매자 ID (ssi)를 입력하세요.');
+    if (!conn.secret) throw new Error('시크릿키를 입력하세요.');
+  }
+
+  async function callProxy(path, payload) {
+    var conn = readConnection();
+    validateConnection(conn);
+    var token = await makeJwt(conn);
+    var res;
+    try {
+      res = await fetch(IS_LOCAL ? ('/proxy' + path) : (WORKER_BASE + path), {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+          'X-Api-Base': conn.apiBase,
+          'Authorization': 'Bearer ' + token
+        },
+        body: JSON.stringify(payload)
+      });
+    } catch (e) {
+      throw new Error(IS_LOCAL
+        ? '프록시 서버에 연결하지 못했어요. et_proxy.py 실행 여부와 http://localhost:8787 접속을 확인하세요.'
+        : 'API Worker에 연결하지 못했어요. Worker 배포 상태와 허용 Origin(https://namsub-glitch.github.io)을 확인하세요.');
+    }
+    var text = await res.text();
+    var data = null;
+    try { data = text ? JSON.parse(text) : null; } catch (e) { data = null; }
+    return { ok: res.ok, status: res.status, data: data, text: text };
+  }
+
+  function errorMessage(up) {
+    var d = up.data;
+    if (d && typeof d === 'object') {
+      if (d.status && d.status.message) return d.status.message;
+      if (d.message) return d.message;
+      if (d.error) return d.message ? d.error + ' · ' + d.message : d.error;
+    }
+    return String(up.text || '').trim().slice(0, 200) || '응답 본문 없음';
+  }
+
+  function setHidden(el, hidden) { el.hidden = hidden; }
+
+  function showTokenMsg(text, ok) {
+    var el = $('tokenMsg');
+    el.textContent = text;
+    el.className = 'msg ' + (ok ? 'ok' : 'err');
+    setHidden(el, !text);
+  }
+
+  function showQueryMsg(text) {
+    var el = $('queryMsg');
+    el.textContent = text || '';
+    setHidden(el, !text);
+  }
+
+  async function copyText(text) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch (e) {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch (e2) { ok = false; }
+      ta.remove();
+      return ok;
+    }
+  }
+
+  async function onCopyToken() {
+    try {
+      var conn = readConnection();
+      validateConnection(conn);
+      var jwt = await makeJwt(conn);
+      var copied = await copyText('Bearer ' + jwt);
+      showTokenMsg(copied ? 'Authorization 헤더 값을 복사했어요.' : '복사에 실패했어요. 브라우저 권한을 확인하세요.', copied);
+    } catch (e) {
+      showTokenMsg(e.message || String(e), false);
+    }
+  }
+
+  function statusClass(status) {
+    var s = String(status || '');
+    if (s.indexOf('완료') >= 0) return 'done';
+    if (s.indexOf('처리중') >= 0) return 'doing';
+    if (s.indexOf('중복') >= 0) return 'dup';
+    return 'pending';
+  }
+
+  function normalizeItem(raw) {
+    return {
+      raw: raw,
+      messageNo: String(get(raw, 'messageNo') || '').trim(),
+      contractType: String(get(raw, 'contractType') || '').trim() || '-',
+      title: String(get(raw, 'title') || '').trim() || '(제목 없음)',
+      details: String(get(raw, 'details') || '').trim(),
+      informStatus: String(get(raw, 'informStatus') || '').trim() || '-',
+      receiveDate: String(get(raw, 'receiveDate') || '').trim(),
+      answerDate: String(get(raw, 'answerDate') || '').trim(),
+      answer: String(get(raw, 'answer') || '').trim(),
+      reAsking: get(raw, 'reAsking') === true || String(get(raw, 'reAsking')).toLowerCase() === 'true',
+      qnaType: Number(get(raw, 'qnaType') || 3),
+      sellerId: String(get(raw, 'sellerId') || '').trim(),
+      goodsNo: String(get(raw, 'goodsNo') || '').trim(),
+      siteGoodsNo: String(get(raw, 'siteGoodsNo') || '').trim(),
+      orderNo: String(get(raw, 'orderNo') || '').trim(),
+      orderType: String(get(raw, 'orderType') || '').trim(),
+      sellStatus: String(get(raw, 'sellStatus') || '').trim(),
+      payNo: String(get(raw, 'payNo') || '').trim(),
+      inquirerName: String(get(raw, 'inquirerName') || '').trim(),
+      inquirerPhone: String(get(raw, 'inquirerPhone') || '').trim(),
+      token: String(get(raw, 'token') || '').trim()
+    };
+  }
+
+  function renderList(emptyText) {
+    var tbody = $('listBody');
+    $('listCount').textContent = state.items.length + '건';
+    if (!state.items.length) {
+      tbody.innerHTML = '<tr class="empty"><td colspan="5">' + escapeHtml(emptyText || '조회된 문의가 없어요.') + '</td></tr>';
+      return;
+    }
+    var html = '';
+    state.items.forEach(function (item, index) {
+      var selected = state.selected === item ? ' selected' : '';
+      html += '<tr class="item' + selected + '" data-index="' + index + '">'
+        + '<td class="col-nowrap">' + escapeHtml(item.messageNo || '-') + '</td>'
+        + '<td class="col-nowrap">' + escapeHtml(item.contractType) + '</td>'
+        + '<td class="col-title" title="' + escapeHtml(item.title) + '">'
+        + (item.reAsking ? '<span class="badge asking">재질문</span> ' : '')
+        + escapeHtml(item.title) + '</td>'
+        + '<td class="col-nowrap"><span class="badge ' + statusClass(item.informStatus) + '">' + escapeHtml(item.informStatus) + '</span></td>'
+        + '<td class="col-nowrap">' + escapeHtml(formatDateTime(item.receiveDate, false)) + '</td>'
+        + '</tr>';
+    });
+    tbody.innerHTML = html;
+
+    Array.prototype.forEach.call(tbody.querySelectorAll('tr.item'), function (tr) {
+      tr.addEventListener('click', function () {
+        var idx = Number(tr.getAttribute('data-index'));
+        state.selected = state.items[idx] || null;
+        renderList();
+        renderDetail();
+      });
+    });
+  }
+
+  function metaItem(label, value) {
+    return '<div class="meta-item"><span class="k">' + escapeHtml(label) + '</span>'
+      + '<span class="v">' + escapeHtml(value || '-') + '</span></div>';
+  }
+
+  function renderDetail(notice) {
+    var box = $('detail');
+    var item = state.selected;
+    if (!item) {
+      box.innerHTML = '<p class="empty-detail">왼쪽 목록에서 문의를 선택하세요.</p>';
+      return;
+    }
+
+    var product = [];
+    if (item.siteGoodsNo) product.push(item.siteGoodsNo);
+    if (item.goodsNo && item.goodsNo !== item.siteGoodsNo) product.push(item.goodsNo);
+
+    var html = '';
+    html += '<p class="detail-title">' + escapeHtml(item.title) + '</p>';
+    html += '<div class="detail-badges">'
+      + '<span class="badge ' + statusClass(item.informStatus) + '">' + escapeHtml(item.informStatus) + '</span>'
+      + '<span class="badge type">' + escapeHtml(item.contractType) + '</span>'
+      + (item.reAsking ? '<span class="badge asking">재질문</span>' : '')
+      + '</div>';
+
+    html += '<div class="meta-grid">'
+      + metaItem('문의번호', item.messageNo)
+      + metaItem('접수일시', formatDateTime(item.receiveDate, true))
+      + metaItem('처리일시', formatDateTime(item.answerDate, true))
+      + metaItem('주문번호', item.orderNo)
+      + metaItem('상품번호', product.join(' / '))
+      + metaItem('주문종류', item.orderType)
+      + metaItem('문의자', item.inquirerName)
+      + metaItem('연락처', item.inquirerPhone)
+      + metaItem('판매상태', item.sellStatus)
+      + metaItem('장바구니번호', item.payNo)
+      + '</div>';
+
+    html += '<div class="block-label">문의 내용</div>';
+    html += '<div class="content-box">' + escapeHtml(item.details || '-') + '</div>';
+
+    if (item.answer) {
+      html += '<div class="block-label">등록된 답변</div>';
+      html += '<div class="content-box answer">' + escapeHtml(item.answer) + '</div>';
+    }
+
+    html += '<div class="block-label">답변 작성 <span style="font-weight:400;color:#7a889d">(답변 후 다시 등록하면 수정됩니다 · SSG.COM 제휴 문의는 수정 불가)</span></div>';
+    html += '<div class="answer-form">'
+      + '<label class="field"><span>답변 제목</span>'
+      + '<input id="ansTitle" type="text" maxlength="120" placeholder="답변 제목을 입력하세요" autocomplete="off"></label>'
+      + '<label class="field"><span>답변 내용</span>'
+      + '<textarea id="ansComments" placeholder="답변 내용을 입력하세요 (1,000byte 이내)"></textarea></label>'
+      + '<div id="byteCount" class="byte-count">0 / 1,000 byte</div>'
+      + '<div class="answer-row">'
+      + '<button id="btnAnswer" class="btn primary" type="button">답변 등록</button>'
+      + '<span id="answerMsg" class="msg" style="margin:0" hidden></span>'
+      + '</div>'
+      + '</div>';
+
+    box.innerHTML = html;
+
+    var commentsEl = $('ansComments');
+    var byteEl = $('byteCount');
+
+    function updateBytes() {
+      var bytes = countBytes(commentsEl.value);
+      byteEl.textContent = bytes + ' / 1,000 byte';
+      byteEl.className = 'byte-count' + (bytes > 1000 ? ' over' : '');
+    }
+    commentsEl.addEventListener('input', updateBytes);
+    updateBytes();
+
+    $('btnAnswer').addEventListener('click', function () { submitAnswer(item); });
+
+    if (notice) {
+      var msgEl = $('answerMsg');
+      msgEl.textContent = notice.text;
+      msgEl.className = 'msg ' + (notice.ok ? 'ok' : 'err');
+      msgEl.hidden = false;
+    }
+  }
+
+  async function submitAnswer(item) {
+    if (state.answering) return;
+    var msgEl = $('answerMsg');
+    function fail(text) {
+      msgEl.textContent = text;
+      msgEl.className = 'msg err';
+      msgEl.hidden = false;
+    }
+    var title = $('ansTitle').value.trim();
+    var comments = $('ansComments').value;
+    if (!title) return fail('답변 제목을 입력하세요.');
+    if (!comments.trim()) return fail('답변 내용을 입력하세요.');
+    var bytes = countBytes(comments);
+    if (bytes > 1000) return fail('답변 내용은 1,000byte 이내여야 합니다. (현재 ' + bytes + 'byte)');
+    if (!item.token) return fail('문의 토큰이 없어 답변할 수 없어요. 문의 목록을 다시 조회하세요.');
+
+    state.answering = true;
+    var btn = $('btnAnswer');
+    btn.disabled = true;
+    btn.textContent = '등록 중...';
+    try {
+      var up = await callProxy('/item/v1/communications/customer/bulletin-board/qna', {
+        title: title,
+        messageNo: item.messageNo,
+        comments: comments,
+        token: item.token,
+        answerStatus: 2
+      });
+      var failed = !up.ok || (up.data && typeof up.data === 'object' && up.data.resultCode != null);
+      if (failed) {
+        fail('답변 등록 실패 · HTTP ' + up.status + ' · ' + errorMessage(up));
+        btn.disabled = false;
+        btn.textContent = '답변 등록';
+        return;
+      }
+      item.informStatus = '처리완료';
+      item.answer = comments;
+      item.answerDate = new Date().toISOString();
+      renderList();
+      renderDetail({ ok: true, text: '답변을 등록했어요. (문의번호 ' + item.messageNo + ')' });
+    } catch (e) {
+      fail(e.message || String(e));
+      if (btn) { btn.disabled = false; btn.textContent = '답변 등록'; }
+    } finally {
+      state.answering = false;
+    }
+  }
+
+  async function onQuery() {
+    if (state.querying) return;
+    showQueryMsg('');
+    var start = $('startDate').value;
+    var end = $('endDate').value;
+    if (!start || !end) return showQueryMsg('시작일과 종료일을 입력하세요.');
+    var diff = diffDays(start, end);
+    if (isNaN(diff) || diff < 0) return showQueryMsg('종료일은 시작일과 같거나 이후여야 합니다.');
+    if (diff > 7) return showQueryMsg('조회 기간은 최대 7일까지 가능합니다.');
+
+    var apiEnd = start === end ? addDays(start, 1) : end;
+    var payload = {
+      status: Number($('status').value),
+      qnaType: 3,
+      type: 1,
+      startDate: start,
+      endDate: apiEnd
+    };
+
+    state.querying = true;
+    var btn = $('btnQuery');
+    btn.disabled = true;
+    btn.textContent = '조회 중...';
+    try {
+      var up = await callProxy('/item/v1/communications/customer/bulletin-board', payload);
+      if (up.ok) {
+        var list = Array.isArray(up.data) ? up.data : (up.data && Array.isArray(up.data.data) ? up.data.data : null);
+        if (!list) throw new Error('응답 형식이 올바르지 않아요.');
+        state.items = list.map(normalizeItem).filter(function (it) { return it.messageNo; });
+        state.selected = null;
+        renderList();
+        renderDetail();
+      } else if (String(errorMessage(up)).indexOf('조회 대상이 없습니다') >= 0) {
+        state.items = [];
+        state.selected = null;
+        renderList('조회된 문의가 없어요.');
+        renderDetail();
+      } else {
+        state.items = [];
+        state.selected = null;
+        renderList('조회에 실패했어요.');
+        renderDetail();
+        showQueryMsg('HTTP ' + up.status + ' · ' + errorMessage(up));
+      }
+    } catch (e) {
+      showQueryMsg(e.message || String(e));
+    } finally {
+      state.querying = false;
+      btn.disabled = false;
+      btn.textContent = '조회';
+    }
+  }
+
+  function init() {
+    if (!IS_LOCAL) {
+      var sub = document.querySelector('.topbar p');
+      if (sub) sub.textContent = 'CS API (47·48) 실제 호출 · GitHub Pages + Cloudflare Worker (' + WORKER_BASE.replace(/^https:\/\//, '') + ')';
+    }
+    $('startDate').value = kstDate(-7);
+    $('endDate').value = kstDate(0);
+    $('btnToken').addEventListener('click', onCopyToken);
+    $('btnQuery').addEventListener('click', onQuery);
+    $('endDate').addEventListener('keydown', function (e) { if (e.key === 'Enter') onQuery(); });
+  }
+
+  init();
+})();
+</script>
+</body>
+</html>
